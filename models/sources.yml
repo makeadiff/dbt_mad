@@ -148,6 +148,7 @@ sources:
       - name: schoolCourse
       - name: scLevelId
       - name: userRole
+      - name: userRoleId
       - name: opportunityApplicantRetention
       - name: retentionFormResponse
       - name: userRoleHierarchy
