@@ -3,6 +3,8 @@
 -- DO dashboard (E2): every planned volunteer session from 2026-10-01 (tracking start, spec §3.3),
 -- with whether it was taken or held. Base for prod_do_volunteer_consistency (Metric 3). The weekly
 -- view (§3.3b) counts per circle from prod_do_mentoring_circles instead. Not read by Dalgo.
+-- Active volunteers only (prod_do_active_volunteers, spec §3.0 signed 2026-12-10), so the volunteer
+-- lists, weekly attendance and Metric 3 built on this model leave out alumni.
 --
 -- Planned: fct_e2_volunteer_consistency's logic, as dates instead of a count. One session per week
 -- on the slot's weekday per allocation (fct_e2_volunteer_allocation_history), from the later of
@@ -45,6 +47,8 @@ allocations as (
             else least(p.today, coalesce(a.slot_class_sec_end_date::date, p.today))
         end as window_end
     from {{ ref('fct_e2_volunteer_allocation_history') }} a
+    join {{ ref('prod_do_active_volunteers') }} act
+        on a.volunteer_id::text = act.volunteer_id::text
     cross join params p
     where a.academic_year = '2026-2027'
 ),
