@@ -8,7 +8,7 @@
 -- sessions combined across circles within the chapter (one figure per volunteer per chapter). Planned
 -- and taken come from prod_do_volunteer_session_dates. % consistent = consistent / volunteers with
 -- >= 1 planned session; volunteers with a live allocation but no planned session in the period are
--- left out and counted alongside.
+-- left out and counted alongside. Alumni left out (prod_do_alumni_volunteers, spec §3.0).
 --
 -- Grain: one row per (chapter_id, period_type, period_start); every chapter x every period.
 
@@ -58,6 +58,10 @@ allocated as (
     from {{ ref('fct_e2_volunteer_allocation_history') }} a
     where a.academic_year = '2026-2027'
       and a.is_active
+      and not exists (
+          select 1 from {{ ref('prod_do_alumni_volunteers') }} al
+          where al.volunteer_id::text = a.volunteer_id::text
+      )
 ),
 
 per_chapter as (

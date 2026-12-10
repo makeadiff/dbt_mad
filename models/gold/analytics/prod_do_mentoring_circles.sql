@@ -14,7 +14,9 @@
 -- flag is deliberately NOT used: circles mix grades, so a live section can sit under a class
 -- flagged removed (443's 8th) or have no class at all (554). A section with two slots is two
 -- circles (554 = 18 sections, 26 circles). Pairs whose section has no active child are dropped
--- (383: 1). A volunteer on any of the pair's rows fills it.
+-- (383: 1). A volunteer on any of the pair's rows fills it, unless they are alumni
+-- (prod_do_alumni_volunteers, spec §3.0 signed 2026-12-10; applies to circle counts and Metric 1
+-- too, since the tool already removed those alumni's class assignments).
 --
 -- Held (spec §3.2): a DOTS volunteer attendance record on any of the pair's rows (removed ones
 -- included, as sessions are logged per row) marked present,
@@ -105,9 +107,16 @@ circles as (
     join sections_with_children swc
         on r.chapter_id = swc.chapter_id
        and r.class_section_id = swc.class_section_id
-    left join {{ ref('int_bubble__slot_class_section_volunteer') }} v
+    left join (
+        select sv.slot_class_section_id, sv.volunteer_id
+        from {{ ref('int_bubble__slot_class_section_volunteer') }} sv
+        where sv.is_active and not sv.is_removed
+          and not exists (
+              select 1 from {{ ref('prod_do_alumni_volunteers') }} al
+              where al.volunteer_id::text = sv.volunteer_id::text
+          )
+    ) v
         on r.slot_class_section_id = v.slot_class_section_id
-       and v.is_active and not v.is_removed
     group by 1, 2, 3
 ),
 
