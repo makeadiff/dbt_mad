@@ -29,10 +29,11 @@ seeds:
           - not_null
 
 models:
-  - name: prod_do_active_volunteers
+  - name: prod_do_alumni_volunteers
     description: >
-      Active-volunteer rule (DO spec §3.0, signed 2026-12-10): one row per volunteer ID in
-      prod_user_data. Every E2 volunteer figure joins to this. Not read by Dalgo.
+      Active-volunteer rule (DO spec §3.0, signed 2026-12-10, narrowed to alumni only): one row
+      per volunteer whose latest Platform Commons role is Alumni. Every E2 volunteer figure
+      leaves these out (anti-join). Not read by Dalgo.
     columns:
       - name: volunteer_id
         tests:

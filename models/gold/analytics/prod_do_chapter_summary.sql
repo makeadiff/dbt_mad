@@ -35,8 +35,8 @@
 -- are added because 3 (178, 571) only have a 2025-26 row, and someone placed on a live circle is in
 -- the chapter, so in the chapter >= allocated always. Checked against the frontend at 427 / 604 /
 -- 554 (427 is +1: Kajal Na, the Checkpoint 0 gap).
--- Active volunteers only (spec §3.0, signed 2026-12-10): both mapped and allocated count only IDs in
--- prod_do_active_volunteers (prod_user_data), because alumni the tool deactivated stay active in
+-- Alumni left out (spec §3.0, signed 2026-12-10, narrowed to alumni only): mapped and allocated skip
+-- IDs in prod_do_alumni_volunteers, because alumni the tool deactivated stay active in
 -- sessionops_raw (spec §6). 596 Yugantar: in chapter 17 (was 19), allocated 16, not allocated 1.
 --
 -- Setup complete (spec §3.8): every active child is in a mentoring circle and that circle has a
@@ -173,8 +173,10 @@ allocated_volunteers as (
     join {{ ref('int_bubble__slot_class_section_volunteer') }} v
         on scs.slot_class_section_id = v.slot_class_section_id
        and v.is_active and not v.is_removed
-    join {{ ref('prod_do_active_volunteers') }} act
-        on v.volunteer_id::text = act.volunteer_id::text
+    where not exists (
+        select 1 from {{ ref('prod_do_alumni_volunteers') }} al
+        where al.volunteer_id::text = v.volunteer_id::text
+    )
 ),
 
 school_volunteer_latest as (
@@ -186,12 +188,14 @@ school_volunteer_latest as (
             order by sv.created_date desc, sv.school_volunteer_id desc
         ) as recency
     from {{ ref('int_bubble__school_volunteer') }} sv
-    join {{ ref('prod_do_active_volunteers') }} act
-        on sv.volunteer_id::text = act.volunteer_id::text
     join school_years sy
         on sv.school_academic_year_id = sy.school_academic_year_id
        and sv.school_id::text = sy.chapter_id
     where sv.is_active and not sv.is_removed
+      and not exists (
+          select 1 from {{ ref('prod_do_alumni_volunteers') }} al
+          where al.volunteer_id::text = sv.volunteer_id::text
+      )
 ),
 
 chapter_volunteers as (
