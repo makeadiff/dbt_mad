@@ -17,7 +17,7 @@ with scsv_deduped as (
 ),
 
 scsv_with_next as (
-    -- modified_date is unreliable as a removal timestamp because schema changes and bulk archive
+    -- modified_date (the fallback when deleted_at is null) is unreliable as a removal timestamp because schema changes and bulk archive
     -- operations update it on already-removed rows. When a volunteer was re-assigned to the same
     -- slot_class_section, the next assignment's created_date is a tighter upper bound on when the
     -- previous assignment actually ended. least() takes whichever is earlier.
@@ -34,13 +34,16 @@ select
     scsv.volunteer_id,
     scsv.slot_class_section_id,
     scsv.created_date as slot_class_sec_start_date,
+    -- End date (SM-1302, 2026-12-10): deleted_at is the real removal timestamp; modified_date is the
+    -- fallback for rows without one. The 2026-12-10 backfill moved modified_date to that day on
+    -- 1,503 removed rows, which stretched 176 assignments to 2026-12-10.
     case
-        when scs.is_removed then scs.modified_date
+        when scs.is_removed then coalesce(scs.deleted_at, scs.modified_date)
         when scsv.is_removed or scsv.is_active = false then
             case
                 when scsv.next_assignment_start is not null
-                    then least(scsv.next_assignment_start, scsv.modified_date)
-                else scsv.modified_date
+                    then least(scsv.next_assignment_start, coalesce(scsv.deleted_at, scsv.modified_date))
+                else coalesce(scsv.deleted_at, scsv.modified_date)
             end
         else null
     end as slot_class_sec_end_date,
