@@ -37,6 +37,10 @@ with totals as (
         sum(volunteers_allocated)::bigint as volunteers_allocated,
         sum(volunteers_not_allocated)::bigint as volunteers_not_allocated,
         sum(mentoring_circles_needing_volunteer)::bigint as mentoring_circles_needing_volunteer,
+        sum(mentoring_circles_without_volunteer)::bigint as mentoring_circles_without_volunteer,
+        sum(mentoring_circles_no_slot)::bigint as mentoring_circles_no_slot,
+        sum(children_in_circle_without_volunteer)::bigint as children_in_circle_without_volunteer,
+        sum(children_in_circle_no_slot)::bigint as children_in_circle_no_slot,
         sum(active_children)::bigint as active_children,
         sum(children_covered)::bigint as children_covered
     from {{ ref('prod_do_chapter_summary') }}
@@ -107,6 +111,10 @@ select
     round(100.0 * volunteers_allocated / nullif(volunteers_in_chapter, 0), 1) as pct_volunteers_placed,
     volunteers_not_allocated,
     mentoring_circles_needing_volunteer,
+    mentoring_circles_without_volunteer,
+    mentoring_circles_no_slot,
+    children_in_circle_without_volunteer,
+    children_in_circle_no_slot,
     active_children,
     children_covered,
     round(100.0 * children_covered / nullif(active_children, 0), 1) as pct_children_covered,

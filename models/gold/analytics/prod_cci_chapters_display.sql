@@ -26,7 +26,7 @@ select
     children_programme_not_set                      as "Children with programme not set",
     children_with_volunteer                         as "Children with a volunteer",
     pct_children_with_volunteer                     as "% of children with a volunteer",
-    children_in_circle_no_volunteer                 as "Children in a mentoring circle with no volunteer",
+    children_in_circle_without_volunteer            as "Children in a mentoring circle with no volunteer",  -- R1: inclusive
     children_in_circle_no_slot                      as "Children in a mentoring circle with no weekly slot",
     children_not_in_circle                          as "Children not yet in a mentoring circle",
     case when setup_complete then 'Yes' else 'No' end

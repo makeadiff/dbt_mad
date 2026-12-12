@@ -51,6 +51,10 @@ select
     l.leads_open_pool                           as "Leads open to any chapter",
     a.circles_needing_volunteer                 as "Mentoring circles still needing a volunteer",
     a.circles_no_weekly_slot                    as "Mentoring circles with no weekly slot",
+    -- R1 (DO spec §9): no-volunteer counts, inclusive; the no-slot lines are the smaller line
+    a.circles_no_volunteer                      as "Mentoring circles with no volunteer",
+    a.children_in_circle_without_volunteer      as "Children in a mentoring circle with no volunteer",
+    a.children_in_circle_no_slot                as "Children in a mentoring circle with no weekly slot",
     a.circles_started                           as "Mentoring circles started",
     a.pct_circles_started                       as "% of mentoring circles started",
     a.sessions_planned_since_1_oct              as "Sessions planned since 1 October",

@@ -38,6 +38,12 @@
 -- with a CCI code (they count on that CCI), repeated on every CCI in the city: never summed. PC city
 -- Gurugram serves Delhi, as on School. The national open pool is on prod_cci_national_display.
 --
+-- No volunteer, inclusive (DO spec §9 R1, Akshay 2026-12-13): children_in_circle_without_volunteer =
+-- children in a circle (not "not yet in a circle") with at least one circle that has no volunteer,
+-- whether or not that circle has a slot day. It is what the dashboard's "no volunteer" columns show;
+-- children_in_circle_no_slot ("no day and time set") is the smaller line. circles_no_volunteer is
+-- already inclusive (every circle with 0 volunteers). The four status buckets are unchanged.
+--
 -- Grain: one row per chapter_id.
 
 with chapters as (
@@ -84,7 +90,8 @@ children as (
             when bool_or(section_has_circle_no_slot) then 'circle_no_slot'
             when bool_or(section_has_circle_no_volunteer) then 'circle_no_volunteer'
             else 'with_volunteer'
-        end as child_status
+        end as child_status,
+        bool_or(section_has_circle_no_volunteer) as in_circle_without_volunteer
     from child_sections
     group by 1, 2
 ),
@@ -96,7 +103,10 @@ child_counts as (
         count(*) filter (where child_status = 'with_volunteer') as children_with_volunteer,
         count(*) filter (where child_status = 'not_in_circle') as children_not_in_circle,
         count(*) filter (where child_status = 'circle_no_slot') as children_in_circle_no_slot,
-        count(*) filter (where child_status = 'circle_no_volunteer') as children_in_circle_no_volunteer
+        count(*) filter (where child_status = 'circle_no_volunteer') as children_in_circle_no_volunteer,
+        count(*) filter (
+            where child_status in ('circle_no_slot', 'circle_no_volunteer') and in_circle_without_volunteer
+        ) as children_in_circle_without_volunteer
     from children
     group by 1
 ),
@@ -213,6 +223,7 @@ base as (
         coalesce(cc.children_not_in_circle, 0) as children_not_in_circle,
         coalesce(cc.children_in_circle_no_slot, 0) as children_in_circle_no_slot,
         coalesce(cc.children_in_circle_no_volunteer, 0) as children_in_circle_no_volunteer,
+        coalesce(cc.children_in_circle_without_volunteer, 0) as children_in_circle_without_volunteer,
         coalesce(pc.children_foundations, 0) as children_foundations,
         coalesce(pc.children_education_support, 0) as children_education_support,
         coalesce(pc.children_transition_readiness, 0) as children_transition_readiness,

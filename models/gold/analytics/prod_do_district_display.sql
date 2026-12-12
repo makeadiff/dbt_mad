@@ -12,6 +12,11 @@ select
     active_children                 as "Children",
     children_covered                as "Children with a volunteer",
     pct_children_covered            as "% of children with a volunteer",
+    -- R1 (spec §9): inclusive no-volunteer counts, then the smaller no-slot line
+    mentoring_circles_without_volunteer as "Mentoring circles with no volunteer",
+    children_in_circle_without_volunteer as "Children in a mentoring circle with no volunteer",
+    mentoring_circles_no_slot       as "Mentoring circles with no weekly slot",
+    children_in_circle_no_slot      as "Children in a mentoring circle with no weekly slot",
     chapters_no_slots               as "Chapters with no slots",
     chapters_setup_complete         as "Chapters with setup complete",
     pct_chapters_setup_complete     as "% of chapters with setup complete",
