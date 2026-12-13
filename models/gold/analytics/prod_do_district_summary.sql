@@ -13,6 +13,9 @@
 -- (sum of each chapter's ceiling) and leads from chapter links (additive; city and open-pool leads
 -- aren't per chapter, so they live on prod_do_national_kpis only).
 --
+-- R1 (spec §9): no-volunteer counts are inclusive (no-slot circles have no volunteer); the no-slot
+-- counts beside them are the smaller "no day and time set" line.
+--
 -- Grain: one row per district, plus one 'All districts' row.
 
 with chapter_sessions as (
@@ -43,6 +46,10 @@ rolled as (
         count(*) as chapters,
         sum(active_children)::bigint as active_children,
         sum(children_covered)::bigint as children_covered,
+        sum(mentoring_circles_without_volunteer)::bigint as mentoring_circles_without_volunteer,
+        sum(mentoring_circles_no_slot)::bigint as mentoring_circles_no_slot,
+        sum(children_in_circle_without_volunteer)::bigint as children_in_circle_without_volunteer,
+        sum(children_in_circle_no_slot)::bigint as children_in_circle_no_slot,
         count(*) filter (where total_slots = 0) as chapters_no_slots,
         count(*) filter (where setup_complete) as chapters_setup_complete,
         sum(volunteers_minimum_to_start)::bigint as volunteers_minimum_to_start,
@@ -75,6 +82,10 @@ rolled as (
         count(*),
         sum(active_children)::bigint,
         sum(children_covered)::bigint,
+        sum(mentoring_circles_without_volunteer)::bigint,
+        sum(mentoring_circles_no_slot)::bigint,
+        sum(children_in_circle_without_volunteer)::bigint,
+        sum(children_in_circle_no_slot)::bigint,
         count(*) filter (where total_slots = 0),
         count(*) filter (where setup_complete),
         sum(volunteers_minimum_to_start)::bigint,
@@ -106,6 +117,10 @@ select
     active_children,
     children_covered,
     round(100.0 * children_covered / nullif(active_children, 0), 1) as pct_children_covered,
+    mentoring_circles_without_volunteer,
+    mentoring_circles_no_slot,
+    children_in_circle_without_volunteer,
+    children_in_circle_no_slot,
     chapters_no_slots,
     chapters_setup_complete,
     round(100.0 * chapters_setup_complete / nullif(chapters, 0), 1) as pct_chapters_setup_complete,

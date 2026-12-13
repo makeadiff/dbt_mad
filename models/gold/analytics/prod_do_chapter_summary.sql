@@ -329,6 +329,9 @@ select
     volunteers_allocated,
     volunteers_in_chapter - volunteers_allocated as volunteers_not_allocated,
     mentoring_circles_0_volunteers + mentoring_circles_no_slot as mentoring_circles_needing_volunteer,
+    -- R1 (DO spec §9, Akshay 2026-12-13): "no volunteer" is inclusive. A circle with no slot has no
+    -- volunteer, so it counts here too; the no-slot counts are the smaller "no day and time set" line.
+    mentoring_circles_0_volunteers + mentoring_circles_no_slot as mentoring_circles_without_volunteer,
     (has_data_this_year
         and mentoring_circles_with_slot >= 1
         and mentoring_circles_no_slot = 0
@@ -371,6 +374,7 @@ select
     children_covered,
     children_in_circle_no_volunteer,
     children_in_circle_no_slot,
+    children_in_circle_no_volunteer + children_in_circle_no_slot as children_in_circle_without_volunteer,
     children_in_no_class_section,
     round(100.0 * children_covered / nullif(active_children, 0), 1) as pct_children_covered,
     (has_data_this_year

@@ -46,6 +46,11 @@ select
     pct_sessions_cancelled_since_1_oct as "% of planned sessions cancelled since 1 October",
     volunteers_not_allocated        as "Volunteers mapped but not assigned to a class section",
     mentoring_circles_needing_volunteer as "Mentoring circles still needing a volunteer",
+    -- R1 (spec §9): inclusive no-volunteer counts, then the smaller no-slot line
+    mentoring_circles_without_volunteer as "Mentoring circles with no volunteer",
+    children_in_circle_without_volunteer as "Children in a mentoring circle with no volunteer",
+    mentoring_circles_no_slot       as "Mentoring circles with no weekly slot",
+    children_in_circle_no_slot      as "Children in a mentoring circle with no weekly slot",
     -- Baseline (Metric 4, spec §3.4)
     children_numeracy_done          as "Children with numeracy done",
     children_literacy_done          as "Children with literacy done",
