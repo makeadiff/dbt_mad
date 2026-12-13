@@ -21,3 +21,18 @@ models:
       - name: child_key
         tests:
           - not_null
+
+  - name: int_google_sheet__e2_aser_baseline
+    description: >
+      E2 ASER baseline sheet unpacked (DO spec §4, rulings 13 Dec): one row per assessment with the
+      chapter (school name resolved to an active E2 chapter), the picked child ID or, for "Child not
+      on this list", an md5 of the typed name, grade, timestamp and whether the child cleared ASER.
+      No names. Feeds prod_do_baseline_chapters.
+    columns:
+      - name: response_key
+        tests:
+          - unique
+          - not_null
+      - name: cleared_aser
+        tests:
+          - not_null

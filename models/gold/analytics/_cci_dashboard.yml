@@ -360,15 +360,17 @@ models:
 
   - name: prod_cci_baseline_chapters
     description: >
-      CCI dashboard (E1) Metric 4, baseline (spec §3.7, §7 B1-B5), snake_case. One row per CCI
-      (28): active children, children with a baseline (distinct name + grade on the E1 baseline
-      sheet), % of active children, children who cleared ASER, forms submitted. Not read by Dalgo.
+      CCI dashboard (E1) Metric 4, baseline, ASER only (DO spec §4 rulings, 13 Dec), snake_case. One
+      row per CCI (28): active children in grades 5 to 8, children assessed for ASER (E1 baseline
+      sheet; Student ID when it matches, else name + grade), % assessed, children who cleared ASER
+      (latest form), % of assessed who cleared. Same names as prod_do_baseline_chapters. Not read by
+      Dalgo.
     columns:
       - name: chapter_id
         tests:
           - unique
           - not_null
-      - name: children_with_baseline
+      - name: children_assessed_aser
         tests:
           - not_null
       - name: children_cleared_aser
@@ -379,7 +381,7 @@ models:
     description: >
       Dalgo-facing presentation model. Column names are display names by design. Nothing in dbt
       should ref() this model. The CCI Baseline tab's table: one row per CCI, sourced from
-      prod_cci_baseline_chapters. Counts children, not forms (except "Baseline forms submitted").
+      prod_cci_baseline_chapters. ASER only; counts children, not forms.
     columns:
       - name: CCI
         quote: true

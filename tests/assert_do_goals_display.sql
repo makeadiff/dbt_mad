@@ -60,4 +60,4 @@ union all
 select 'goal 5'
 from g, all_district a
 where g."District" = 'All districts' and g."Goal order" = 5
-  and g."Now" is distinct from a."% children with all 3 baselines completed"
+  and g."Now" is distinct from a."% of children assessed for ASER"

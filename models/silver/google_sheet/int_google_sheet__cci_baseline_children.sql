@@ -17,8 +17,11 @@
 --
 -- Child (B3): distinct (CCI, lower-trimmed student name, grade). The key is an md5 of name and
 -- grade so the name itself never leaves staging. Rows with no student name are dropped (none on 12 Nov).
--- Cleared ASER (B4): "Yes" to "Did the child clear all the levels of the ASER Baseline?" on any of
--- the child's forms (the sheet's Dashboard tab counts "Yes" rows: 105 on 12 Nov).
+-- Cleared ASER (B4; DO spec §4 ruling 1, Akshay 13 Dec): "Yes" to "Did the child clear all the
+-- levels of the ASER Baseline?" on the child's latest form (latest entry wins, as on E2).
+-- Student ID (on the sheet since Nov; 108 of 335 rows on 13 Dec): the child's numeric Student ID,
+-- when one is given. prod_cci_baseline_chapters keys the child on it when it is an active child of
+-- the same CCI, so two spellings of one child with the same ID count once.
 --
 -- Grain: one row per (school_id, child_key).
 
@@ -30,6 +33,8 @@ with forms as (
         end                                                         as sheet_chapter_name,
         md5(lower(trim(student_name)) || '|' || coalesce(student_grade, '')) as child_key,
         student_grade,
+        student_id,
+        submitted_at,
         aser_cleared_answer
     from {{ ref('stg_google_sheets__baseline_responses') }}
     where student_name is not null
@@ -40,6 +45,8 @@ mapped as (
         s.school_id::text as school_id,
         f.child_key,
         f.student_grade,
+        f.student_id,
+        f.submitted_at,
         f.aser_cleared_answer
     from forms f
     join {{ ref('seed_cci_baseline_chapter_name') }} s
@@ -51,7 +58,10 @@ select
     school_id,
     child_key,
     max(student_grade)                                   as student_grade,
+    max(student_id)                                      as student_id,
+    max(submitted_at)                                    as last_submitted_at,
     count(*)                                             as forms_submitted,
-    bool_or(lower(aser_cleared_answer) = 'yes')          as cleared_aser
+    (array_agg(lower(aser_cleared_answer) = 'yes' order by submitted_at desc nulls last))[1]
+                                                         as cleared_aser
 from mapped
 group by 1, 2

@@ -68,11 +68,12 @@ select
     a.pct_sessions_cancelled_since_1_oct        as "% of planned sessions cancelled since 1 October",
     a.sessions_volunteer_absent_since_1_oct     as "Volunteer absent since 1 October",
     a.sessions_no_volunteer_assigned_since_1_oct as "No volunteer assigned since 1 October",
-    -- Baseline (spec §7 B5)
+    -- Baseline, ASER only (DO spec §4 rulings, 13 Dec): same names as School's
     a.children_grades_5_to_8                    as "Active children in grades 5 to 8",
-    a.children_with_baseline                    as "Children with a baseline",
-    a.pct_children_with_baseline                as "% of children with a baseline",
+    a.children_assessed_aser                    as "Children assessed for ASER",
+    a.children_not_assessed_aser                as "Children not yet assessed for ASER",
+    a.pct_children_assessed_aser                as "% of children assessed for ASER",
     a.children_cleared_aser                     as "Children who cleared ASER",
-    a.baseline_forms_submitted                  as "Baseline forms submitted"
+    a.pct_cleared_aser                          as "% of assessed children who cleared ASER"
 from all_row a
 cross join leads l

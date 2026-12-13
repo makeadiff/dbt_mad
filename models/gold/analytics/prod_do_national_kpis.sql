@@ -12,8 +12,8 @@
 -- (open_pool). Worknode-scoped leads with no campaign match (chapter_unmatched) are left out of
 -- all three, per SRI spec §12.
 --
--- Metric 4, baseline complete (spec §3.4): summed from prod_do_baseline_chapters, target 80% of
--- active children, ratio of sums.
+-- Metric 4, baseline, ASER only (DO spec §4 rulings, 13 Dec): summed from prod_do_baseline_chapters;
+-- target 80% of children in grades 5 to 8 assessed for ASER, ratio of sums.
 --
 -- Grain: exactly one row (engine = 'E2').
 
@@ -65,13 +65,10 @@ leads as (
 
 baseline as (
     select
-        sum(children_numeracy_done)::bigint as children_numeracy_done,
-        sum(children_literacy_done)::bigint as children_literacy_done,
-        sum(children_life_skills_done)::bigint as children_life_skills_done,
-        sum(children_0_forms)::bigint as children_0_forms,
-        sum(children_1_form)::bigint as children_1_form,
-        sum(children_2_forms)::bigint as children_2_forms,
-        sum(children_3_forms)::bigint as children_3_forms
+        sum(children_grades_5_to_8)::bigint as children_grades_5_to_8,
+        sum(children_assessed_aser)::bigint as children_assessed_aser,
+        sum(children_cleared_aser)::bigint as children_cleared_aser,
+        sum(children_assessed_not_on_list)::bigint as children_assessed_not_on_list
     from {{ ref('prod_do_baseline_chapters') }}
 )
 
@@ -125,16 +122,14 @@ select
     leads_chapter_link,
     leads_city,
     leads_open_pool,
-    children_numeracy_done,
-    children_literacy_done,
-    children_life_skills_done,
-    children_0_forms,
-    children_1_form,
-    children_2_forms,
-    children_3_forms,
-    children_3_forms as children_baseline_complete,
-    round(100.0 * children_3_forms / nullif(active_children, 0), 1) as pct_baseline_complete,
-    80 as target_pct_baseline_complete
+    children_grades_5_to_8,
+    children_assessed_aser,
+    children_grades_5_to_8 - children_assessed_aser as children_not_assessed_aser,
+    round(100.0 * children_assessed_aser / nullif(children_grades_5_to_8, 0), 1) as pct_children_assessed_aser,
+    children_cleared_aser,
+    round(100.0 * children_cleared_aser / nullif(children_assessed_aser, 0), 1) as pct_cleared_aser,
+    children_assessed_not_on_list,
+    80 as target_pct_children_assessed_aser
 from totals
 cross join sessions
 cross join leads

@@ -16,6 +16,7 @@
 select
     chapter_name                                    as "CCI",
     city                                            as "City",
+    cho_name                                        as "Chapter organiser",
     district                                        as "District",
     do_name                                         as "DO",
     -- Children

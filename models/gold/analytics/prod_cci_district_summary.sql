@@ -14,8 +14,9 @@
 -- Layout v4 (spec §7 L1-L7): setup complete, weekly slots, minimum volunteers, planned-based
 -- sessions and leads from CCI links (additive). City and open-pool leads aren't per CCI, so they
 -- live on prod_cci_national_display only. The All districts row is the sum of the district rows.
--- Baseline (spec §7 B1-B5): summed from prod_cci_baseline_chapters, joined on district; % with a
--- baseline is a ratio of sums over active children in grades 5-8 (E1 §8 2026-11-13).
+-- Baseline, ASER only (DO spec §4 rulings, 13 Dec): summed from prod_cci_baseline_chapters, joined
+-- on district; % assessed is a ratio of sums over active children in grades 5-8 (E1 §8 2026-11-13),
+-- % who cleared ASER a ratio of sums over children assessed.
 --
 -- Grain: one row per district, plus 'All districts'.
 
@@ -103,9 +104,9 @@ baseline as (
     select
         coalesce(district, 'All districts')         as district,
         sum(children_grades_5_to_8)                 as children_grades_5_to_8,
-        sum(children_with_baseline)                 as children_with_baseline,
-        sum(children_cleared_aser)                  as children_cleared_aser,
-        sum(baseline_forms_submitted)               as baseline_forms_submitted
+        sum(children_assessed_aser)                 as children_assessed_aser,
+        sum(children_not_assessed_aser)             as children_not_assessed_aser,
+        sum(children_cleared_aser)                  as children_cleared_aser
     from {{ ref('prod_cci_baseline_chapters') }}
     group by rollup (district)
 )
@@ -125,9 +126,10 @@ select
     round(100.0 * sessions_held_since_1_oct / nullif(sessions_planned_since_1_oct, 0), 1) as pct_sessions_held_since_1_oct,
     round(100.0 * sessions_cancelled_since_1_oct / nullif(sessions_planned_since_1_oct, 0), 1) as pct_sessions_cancelled_since_1_oct,
     coalesce(bl.children_grades_5_to_8, 0) as children_grades_5_to_8,
-    coalesce(bl.children_with_baseline, 0) as children_with_baseline,
-    round(100.0 * coalesce(bl.children_with_baseline, 0) / nullif(bl.children_grades_5_to_8, 0), 1) as pct_children_with_baseline,
+    coalesce(bl.children_assessed_aser, 0) as children_assessed_aser,
+    coalesce(bl.children_not_assessed_aser, 0) as children_not_assessed_aser,
+    round(100.0 * coalesce(bl.children_assessed_aser, 0) / nullif(bl.children_grades_5_to_8, 0), 1) as pct_children_assessed_aser,
     coalesce(bl.children_cleared_aser, 0) as children_cleared_aser,
-    coalesce(bl.baseline_forms_submitted, 0) as baseline_forms_submitted
+    round(100.0 * bl.children_cleared_aser / nullif(bl.children_assessed_aser, 0), 1) as pct_cleared_aser
 from with_all w
 left join baseline bl on w.district = bl.district

@@ -8,6 +8,8 @@
 select
     chapter_name                    as "CCI",
     city                            as "City",
+    (select cs.cho_name from {{ ref('prod_cci_chapter_summary') }} cs where cs.chapter_id = t.chapter_id::text)
+        as "Chapter organiser",
     district                        as "District",
     do_name                         as "DO",
     period_label                    as "Period",
@@ -19,4 +21,4 @@ select
     attendance_pct                  as "% of sessions attended",
     hours_of_support                as "Hours of support",
     status                          as "Status"
-from {{ ref('prod_cci_child_sessions') }}
+from {{ ref('prod_cci_child_sessions') }} t

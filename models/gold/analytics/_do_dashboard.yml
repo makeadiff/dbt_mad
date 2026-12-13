@@ -238,10 +238,11 @@ models:
 
   - name: prod_do_baseline_chapters
     description: >
-      DO dashboard (E2) Metric 4, baseline complete (spec §3.4, B1-B5), snake_case. One row per
-      chapter: active children, children with each form done (numeracy, literacy, life skills;
-      published, baseline or blank round), children with 0 / 1 / 2 / 3 forms, % complete.
-      Children matched through prod_do_active_children. Not read by Dalgo.
+      DO dashboard (E2) Metric 4, baseline, ASER only (DO spec §4 rulings, 13 Dec), snake_case. One
+      row per chapter: active children in grades 5 to 8, children assessed for ASER (DOTS numeracy
+      plus the E2 ASER sheet, latest entry wins), % assessed, children who cleared ASER, % of
+      assessed who cleared, and sheet children not on the child list (counted apart). Not read by
+      Dalgo.
     columns:
       - name: chapter_id
         tests:
@@ -250,17 +251,17 @@ models:
       - name: active_children
         tests:
           - not_null
-      - name: children_0_forms
+      - name: children_assessed_aser
         tests:
           - not_null
-      - name: children_3_forms
+      - name: children_cleared_aser
         tests:
           - not_null
 
   - name: prod_do_baseline_display
     description: >
       Dalgo-facing presentation model. Column names are display names by design. Nothing in dbt
-      should ref() this model. The Baseline tab: one row per chapter, sourced from
+      should ref() this model. The Baseline tab (ASER only): one row per chapter, sourced from
       prod_do_baseline_chapters. Counts children, not forms.
     columns:
       - name: Chapter
