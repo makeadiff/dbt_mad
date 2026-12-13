@@ -106,7 +106,8 @@ baseline as (
         sum(children_grades_5_to_8)                 as children_grades_5_to_8,
         sum(children_assessed_aser)                 as children_assessed_aser,
         sum(children_not_assessed_aser)             as children_not_assessed_aser,
-        sum(children_cleared_aser)                  as children_cleared_aser
+        sum(children_cleared_aser)                  as children_cleared_aser,
+        sum(children_assessed_not_on_list)          as children_assessed_not_on_list
     from {{ ref('prod_cci_baseline_chapters') }}
     group by rollup (district)
 )
@@ -130,6 +131,7 @@ select
     coalesce(bl.children_not_assessed_aser, 0) as children_not_assessed_aser,
     round(100.0 * coalesce(bl.children_assessed_aser, 0) / nullif(bl.children_grades_5_to_8, 0), 1) as pct_children_assessed_aser,
     coalesce(bl.children_cleared_aser, 0) as children_cleared_aser,
-    round(100.0 * bl.children_cleared_aser / nullif(bl.children_assessed_aser, 0), 1) as pct_cleared_aser
+    round(100.0 * bl.children_cleared_aser / nullif(bl.children_assessed_aser, 0), 1) as pct_cleared_aser,
+    coalesce(bl.children_assessed_not_on_list, 0) as children_assessed_not_on_list
 from with_all w
 left join baseline bl on w.district = bl.district

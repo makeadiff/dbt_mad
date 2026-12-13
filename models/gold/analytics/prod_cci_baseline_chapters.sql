@@ -16,9 +16,13 @@
 -- the numerator only counts grades 5-8 rows, so the % stays within reach of 100).
 -- % of children assessed = assessed / base. % who cleared ASER = cleared / assessed (latest form).
 -- children_not_assessed_aser = base - assessed, never below 0.
--- No "assessed, not on the child list" column here: the E1 sheet has no child list to pick from.
+-- New form (13 Dec schema refresh): a picked "Name (ID)" child is keyed on that ID. "Child not on
+-- this list" counts as the active child of the same CCI whose full name on Platform Commons
+-- (int_pc_students_data) matches exactly, when exactly one does; the rest count apart, as
+-- children_assessed_not_on_list (distinct name + grade per CCI), and stay out of every % and total
+-- (DO spec §4 ruling 4, as on E2). Old-form name rows count as before (B3).
 --
--- Reaches into silver (int_google_sheet__*): no mart carries the baseline sheet, as on School.
+-- Reaches into silver (int_google_sheet__*, int_pc_students_data): no mart carries the baseline sheet, as on School.
 -- Grain: one row per chapter_id.
 
 with active as (
@@ -26,17 +30,54 @@ with active as (
     from {{ ref('prod_cci_active_children') }}
 ),
 
-sheet_children as (
+active_names as (
+    select
+        a.chapter_id,
+        a.student_id,
+        md5(lower(regexp_replace(trim(s.student_name), '\s+', ' ', 'g'))) as child_name_key
+    from active a
+    join {{ ref('int_pc_students_data') }} s
+        on s.student_id::text = a.student_id
+    where nullif(trim(s.student_name), '') is not null
+),
+
+unique_names as (
+    select chapter_id, child_name_key, min(student_id) as student_id
+    from (select distinct * from active_names) n
+    group by 1, 2
+    having count(distinct student_id) = 1
+),
+
+sheet_rows as (
     select
         c.school_id                                              as chapter_id,
-        coalesce(a.student_id, c.child_key)                      as child,
+        c.child_key,
+        c.is_not_on_list,
+        coalesce(a.student_id, n.student_id)                     as matched_student_id,
         c.last_submitted_at,
         c.cleared_aser
     from {{ ref('int_google_sheet__cci_baseline_children') }} c
     left join active a
         on a.chapter_id = c.school_id
        and a.student_id = c.student_id::text
+    left join unique_names n
+        on c.is_not_on_list
+       and n.chapter_id = c.school_id
+       and n.child_name_key = c.child_name_key
     where substring(c.student_grade from '([0-9]+)')::int between 5 and 8
+),
+
+sheet_children as (
+    select chapter_id, coalesce(matched_student_id, child_key) as child, last_submitted_at, cleared_aser
+    from sheet_rows
+    where not (is_not_on_list and matched_student_id is null)
+),
+
+not_on_list as (
+    select chapter_id, count(distinct child_key) as children_assessed_not_on_list
+    from sheet_rows
+    where is_not_on_list and matched_student_id is null
+    group by 1
 ),
 
 children as (
@@ -77,7 +118,9 @@ select
                                                     as pct_children_assessed_aser,
     coalesce(b.children_cleared_aser, 0)            as children_cleared_aser,
     round(100.0 * b.children_cleared_aser / nullif(b.children_assessed_aser, 0), 1)
-                                                    as pct_cleared_aser
+                                                    as pct_cleared_aser,
+    coalesce(n.children_assessed_not_on_list, 0)    as children_assessed_not_on_list
 from {{ ref('prod_cci_chapter_summary') }} s
 left join by_chapter b on s.chapter_id = b.chapter_id
+left join not_on_list n on s.chapter_id = n.chapter_id
 left join grades_5_to_8 g on s.chapter_id = g.chapter_id
