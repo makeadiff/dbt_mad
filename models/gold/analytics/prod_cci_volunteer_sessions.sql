@@ -11,8 +11,7 @@
 -- slot day, as prod_cci_planned_sessions does.
 --
 -- Planned: the circle-dates in prod_cci_planned_sessions for every circle the volunteer is on today
--- (stg_pc_worknode_slot_shift_user_list through the shift-user bridge, the list that
--- prod_cci_mentoring_circles.volunteers counts). Platform Commons has no allocation dates, so this is
+-- (prod_cci_mentoring_circles.volunteer_user_ids). Platform Commons has no allocation dates, so this is
 -- the current list, as L1 does for "no volunteer assigned". Dropped, as School drops a holiday with
 -- no session logged (prod_do_volunteer_session_dates): dates in the 'cancelled' group (an approved
 -- cancellation, nothing held) and dates inside an active HOLIDAY event on the circle's batch
@@ -27,8 +26,12 @@
 -- (attendance dates run a day early, spec §6); it is then dated on the planned date, so both land in
 -- the same period. Taken sessions on a circle the volunteer isn't listed on
 -- today, or on a date that isn't planned, show in Sessions taken but not in the %. Status: Healthy
--- 90%+, At risk 75-89%, Unhealthy under 75% (prod_do_volunteer_sessions' CASE). A row needs planned >= 1
--- or taken >= 1; when planned is 0, % and status are null.
+-- 90%+, At risk 75-89%, Unhealthy under 75% (prod_do_volunteer_sessions' CASE).
+--
+-- R4 (DO spec §9, 2026-12-13): the consistency base is the volunteers on a CCI circle today (the
+-- "Volunteers assigned" count). Rows: every such volunteer x period (planned 0 -> status 'No sessions
+-- planned', % null), plus anyone who took a session at the CCI in the period but isn't on its circles
+-- today (status 'Left'). is_allocated_today tells them apart.
 --
 -- Volunteer key: the Platform Commons user ID, which both the circle list (owner_user_id) and
 -- attendance (tagged_volunteer_user_id) carry.
@@ -44,13 +47,12 @@ circles as (
     from {{ ref('prod_cci_mentoring_circles') }}
 ),
 
+-- The circle's volunteers today, as prod_cci_mentoring_circles has them (the class ops feed, raw
+-- user list only for shifts the feed lacks; DO spec §9 step 1). Same list as "Volunteers assigned".
 circle_volunteers as (
-    select distinct b.worknode_slot_shift_id, ul.owner_user_id::text as volunteer_user_id
-    from {{ ref('stg_pc_worknode_slot_shift_user_bridge') }} b
-    join {{ ref('stg_pc_worknode_slot_shift_user_list') }} ul
-        on b.slot_shift_user_id = ul.slot_shift_user_id
-    where ul.is_active
-      and ul.owner_user_id is not null
+    select distinct c.worknode_slot_shift_id, u::text as volunteer_user_id
+    from {{ ref('prod_cci_mentoring_circles') }} c
+    cross join lateral unnest(c.volunteer_user_ids) as u
 ),
 
 holidays as (
@@ -159,7 +161,14 @@ taken_per_person as (
     group by 1, 2, 3, 4
 ),
 
-per_person as (
+allocated as (
+    select distinct c.chapter_id, cv.volunteer_user_id
+    from circles c
+    join circle_volunteers cv
+        on c.worknode_slot_shift_id = cv.worknode_slot_shift_id
+),
+
+activity as (
     select
         coalesce(pp.period_type, tp.period_type) as period_type,
         coalesce(pp.period_start, tp.period_start) as period_start,
@@ -175,6 +184,29 @@ per_person as (
        and pp.period_start = tp.period_start
        and pp.chapter_id = tp.chapter_id
        and pp.volunteer_user_id = tp.volunteer_user_id
+),
+
+per_person as (
+    select
+        coalesce(ac.period_type, ap.period_type) as period_type,
+        coalesce(ac.period_start, ap.period_start) as period_start,
+        coalesce(ac.chapter_id, ap.chapter_id) as chapter_id,
+        coalesce(ac.volunteer_user_id, ap.volunteer_user_id) as volunteer_user_id,
+        ap.volunteer_user_id is not null as is_allocated_today,
+        coalesce(ac.sessions_planned, 0) as sessions_planned,
+        coalesce(ac.planned_taken, 0) as planned_taken,
+        coalesce(ac.sessions_taken, 0) as sessions_taken,
+        coalesce(ac.hours_contributed, 0) as hours_contributed
+    from (
+        select pr.period_type, pr.period_start, a.chapter_id, a.volunteer_user_id
+        from periods pr
+        cross join allocated a
+    ) ap
+    full outer join activity ac
+        on ac.period_type = ap.period_type
+       and ac.period_start = ap.period_start
+       and ac.chapter_id = ap.chapter_id
+       and ac.volunteer_user_id = ap.volunteer_user_id
 ),
 
 -- The volunteer's name comes from their Platform Commons user record.
@@ -198,6 +230,7 @@ select
     pr.period_start,
     pr.period_end,
     pp.volunteer_user_id,
+    pp.is_allocated_today,
     coalesce(n.volunteer_name, 'Volunteer ' || pp.volunteer_user_id) as volunteer_name,
     pp.sessions_planned,
     pp.sessions_taken,
@@ -207,7 +240,8 @@ select
     end as attendance_pct,
     round(pp.hours_contributed::numeric, 1) as hours_contributed,
     case
-        when pp.sessions_planned = 0 then null
+        when not pp.is_allocated_today then 'Left'
+        when pp.sessions_planned = 0 then 'No sessions planned'
         when pp.planned_taken::numeric / pp.sessions_planned >= 0.90 then 'Healthy'
         when pp.planned_taken::numeric / pp.sessions_planned >= 0.75 then 'At risk'
         else 'Unhealthy'

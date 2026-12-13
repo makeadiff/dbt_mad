@@ -6,9 +6,14 @@
 --
 -- A volunteer is consistent when sessions taken / sessions planned >= 90% in the period, with their
 -- sessions combined across circles within the chapter (one figure per volunteer per chapter). Planned
--- and taken come from prod_do_volunteer_session_dates. % consistent = consistent / volunteers with
--- >= 1 planned session; volunteers with a live allocation but no planned session in the period are
--- left out and counted alongside. Alumni left out (prod_do_alumni_volunteers, spec §3.0).
+-- and taken come from prod_do_volunteer_session_dates. Alumni left out (prod_do_alumni_volunteers).
+--
+-- R4 (DO spec §9, 2026-12-13): the base is the volunteers allocated to a mentoring circle today
+-- (prod_do_allocated_volunteers, the Recruitment count). % consistent = consistent / allocated;
+-- an allocated volunteer with no planned session in the period is in the base and not consistent
+-- (volunteers_no_sessions_planned). Planned and taken sessions count the allocated volunteers only.
+-- volunteers_left = volunteers with a planned session at the chapter in the period who aren't
+-- allocated there today; they're outside the base.
 --
 -- Grain: one row per (chapter_id, period_type, period_start); every chapter x every period.
 
@@ -54,14 +59,14 @@ per_volunteer as (
 
 -- Volunteers with a live allocation at the chapter today, for the "no sessions planned yet" count.
 allocated as (
-    select distinct a.partner_id::text as chapter_id, a.volunteer_id
-    from {{ ref('fct_e2_volunteer_allocation_history') }} a
-    where a.academic_year = '2026-2027'
-      and a.is_active
-      and not exists (
-          select 1 from {{ ref('prod_do_alumni_volunteers') }} al
-          where al.volunteer_id::text = a.volunteer_id::text
-      )
+    select chapter_id::text as chapter_id, volunteer_id
+    from {{ ref('prod_do_allocated_volunteers') }}
+),
+
+allocated_counts as (
+    select chapter_id, count(*) as volunteers_allocated
+    from allocated
+    group by 1
 ),
 
 per_chapter as (
@@ -69,16 +74,22 @@ per_chapter as (
         pr.period_type,
         pr.period_start,
         ch.chapter_id,
-        count(pv.volunteer_id) as volunteers_with_planned_sessions,
-        count(pv.volunteer_id) filter (where pv.sessions_taken >= 0.9 * pv.planned_sessions) as volunteers_consistent,
-        coalesce(sum(pv.planned_sessions), 0) as planned_sessions,
-        coalesce(sum(pv.sessions_taken), 0) as sessions_taken
+        count(pv.volunteer_id) filter (where al.volunteer_id is not null) as volunteers_with_planned_sessions,
+        count(pv.volunteer_id) filter (
+            where al.volunteer_id is not null and pv.sessions_taken >= 0.9 * pv.planned_sessions
+        ) as volunteers_consistent,
+        count(pv.volunteer_id) filter (where al.volunteer_id is null) as volunteers_left,
+        coalesce(sum(pv.planned_sessions) filter (where al.volunteer_id is not null), 0) as planned_sessions,
+        coalesce(sum(pv.sessions_taken) filter (where al.volunteer_id is not null), 0) as sessions_taken
     from periods pr
     cross join chapters ch
     left join per_volunteer pv
         on pr.period_type = pv.period_type
        and pr.period_start = pv.period_start
        and ch.chapter_id = pv.chapter_id
+    left join allocated al
+        on pv.chapter_id = al.chapter_id
+       and pv.volunteer_id = al.volunteer_id
     group by 1, 2, 3
 ),
 
@@ -110,12 +121,14 @@ select
     pr.period_sort,
     pr.period_start,
     pr.period_end,
+    coalesce(ac.volunteers_allocated, 0) as volunteers_allocated,
     pc.volunteers_with_planned_sessions,
     coalesce(np.volunteers_no_sessions_planned, 0) as volunteers_no_sessions_planned,
     pc.volunteers_consistent,
-    round(100.0 * pc.volunteers_consistent / nullif(pc.volunteers_with_planned_sessions, 0), 1) as pct_volunteers_consistent,
+    pc.volunteers_left,
+    round(100.0 * pc.volunteers_consistent / nullif(ac.volunteers_allocated, 0), 1) as pct_volunteers_consistent,
     70 as target_pct_volunteers_consistent,
-    coalesce(100.0 * pc.volunteers_consistent / nullif(pc.volunteers_with_planned_sessions, 0) < 70, false) as below_target,
+    coalesce(100.0 * pc.volunteers_consistent / nullif(ac.volunteers_allocated, 0) < 70, false) as below_target,
     pc.planned_sessions,
     pc.sessions_taken
 from per_chapter pc
@@ -124,6 +137,8 @@ join periods pr
    and pc.period_start = pr.period_start
 join chapters ch
     on pc.chapter_id = ch.chapter_id
+left join allocated_counts ac
+    on pc.chapter_id = ac.chapter_id
 left join no_planned np
     on pc.period_type = np.period_type
    and pc.period_start = np.period_start

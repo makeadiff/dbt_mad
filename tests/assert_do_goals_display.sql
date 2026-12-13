@@ -47,7 +47,7 @@ from g, nat n
 where g."District" = 'All districts' and g."Goal order" = 4
   and (g."Now" is distinct from n."% of volunteers consistent"
        or g."Count" <> to_char(n."Consistent volunteers", 'FM999,999,999') || ' of '
-                       || to_char(n."Volunteers with sessions planned", 'FM999,999,999'))
+                       || to_char(n."Volunteers allocated to a mentoring circle", 'FM999,999,999'))  -- R4 base
 union all
 select 'goal 4 districts sum'
 from g4
@@ -60,4 +60,4 @@ union all
 select 'goal 5'
 from g, all_district a
 where g."District" = 'All districts' and g."Goal order" = 5
-  and g."Now" is distinct from a."% of children with baseline complete"
+  and g."Now" is distinct from a."% children with all 3 baselines completed"

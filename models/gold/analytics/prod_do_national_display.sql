@@ -21,8 +21,8 @@ select
     volunteers_minimum_to_start     as "Minimum volunteers to start sessions",
     volunteers_needed               as "Volunteers needed, one per mentoring circle",
     volunteers_in_chapter           as "Volunteers mapped to a chapter",
-    volunteers_allocated            as "Volunteers assigned to a class section",
-    pct_volunteers_placed           as "% of volunteers assigned to a class section",
+    volunteers_allocated            as "Volunteers assigned to a mentoring circle",
+    pct_volunteers_placed           as "% of volunteers assigned to a mentoring circle",
     leads_chapter_link              as "Leads from chapter links",
     leads_city                      as "Leads in a city",
     leads_open_pool                 as "Leads open to any chapter",
@@ -44,13 +44,15 @@ select
     pct_sessions_held_since_1_oct   as "% of planned sessions held since 1 October",
     sessions_cancelled_since_1_oct  as "Sessions cancelled since 1 October",
     pct_sessions_cancelled_since_1_oct as "% of planned sessions cancelled since 1 October",
-    volunteers_not_allocated        as "Volunteers mapped but not assigned to a class section",
+    volunteers_not_allocated        as "Volunteers mapped but not assigned to a mentoring circle",
+    pct_volunteers_not_allocated    as "% of volunteers mapped but not assigned to a mentoring circle",
     mentoring_circles_needing_volunteer as "Mentoring circles still needing a volunteer",
     -- R1 (spec §9): inclusive no-volunteer counts, then the smaller no-slot line
-    mentoring_circles_without_volunteer as "Mentoring circles with no volunteer",
-    children_in_circle_without_volunteer as "Children in a mentoring circle with no volunteer",
-    mentoring_circles_no_slot       as "Mentoring circles with no weekly slot",
-    children_in_circle_no_slot      as "Children in a mentoring circle with no weekly slot",
+    mentoring_circles_with_mentor   as "Mentoring circles with a mentor allocated",
+    mentoring_circles_without_volunteer as "Mentoring circles without a mentor allocated",
+    children_in_circle_without_volunteer as "Children in a mentoring circle with no mentor",
+    mentoring_circles_no_slot       as "Mentoring circles with no day and time set",
+    children_in_circle_no_slot      as "Children in a circle with no day and time set",
     -- Baseline (Metric 4, spec §3.4)
     children_numeracy_done          as "Children with numeracy done",
     children_literacy_done          as "Children with literacy done",
@@ -59,6 +61,6 @@ select
     children_1_form                 as "Children with 1 form done",
     children_2_forms                as "Children with 2 forms done",
     children_3_forms                as "Children with all 3 forms done",
-    pct_baseline_complete           as "% of children with baseline complete",
-    target_pct_baseline_complete    as "Target % of children with baseline complete"
+    pct_baseline_complete           as "% children with all 3 baselines completed",
+    target_pct_baseline_complete    as "Target % children with all 3 baselines completed"
 from {{ ref('prod_do_national_kpis') }}

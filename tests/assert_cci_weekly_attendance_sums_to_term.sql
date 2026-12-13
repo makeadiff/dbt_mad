@@ -13,6 +13,7 @@ vol_term as (
            sessions_planned as a, sessions_taken as b, planned_taken as c
     from {{ ref('prod_cci_volunteer_sessions') }}
     where period_type = 'since_1_oct'
+      and is_allocated_today and (sessions_planned > 0 or sessions_taken > 0)  -- R4: weekly = allocated base
 ),
 
 child_weekly as (

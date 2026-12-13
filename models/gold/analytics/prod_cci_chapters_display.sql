@@ -26,8 +26,8 @@ select
     children_programme_not_set                      as "Children with programme not set",
     children_with_volunteer                         as "Children with a volunteer",
     pct_children_with_volunteer                     as "% of children with a volunteer",
-    children_in_circle_without_volunteer            as "Children in a mentoring circle with no volunteer",  -- R1: inclusive
-    children_in_circle_no_slot                      as "Children in a mentoring circle with no weekly slot",
+    children_in_circle_without_volunteer            as "Children in a mentoring circle with no mentor",  -- R1: inclusive
+    children_in_circle_no_slot                      as "Children in a circle with no day and time set",
     children_not_in_circle                          as "Children not yet in a mentoring circle",
     case when setup_complete then 'Yes' else 'No' end
                                                     as "Setup complete",
@@ -36,15 +36,16 @@ select
     sections_no_circle                              as "Sections with no mentoring circle",
     mentoring_circles                               as "Mentoring circles",
     circles_with_weekly_slot                        as "Mentoring circles with a weekly slot",
-    circles_no_weekly_slot                          as "Mentoring circles with no weekly slot",
-    circles_no_volunteer                            as "Mentoring circles with no volunteer",
+    circles_no_weekly_slot                          as "Mentoring circles with no day and time set",
+    circles_with_mentor                         as "Mentoring circles with a mentor allocated",
+    circles_no_volunteer                            as "Mentoring circles without a mentor allocated",
     circles_needing_volunteer                       as "Mentoring circles still needing a volunteer",
     circles_one_volunteer                           as "Mentoring circles with 1 volunteer",
     circles_two_plus_volunteers                     as "Mentoring circles with 2 or more volunteers",
     -- Volunteers
     volunteers_minimum_to_start                     as "Minimum volunteers to start sessions",
     volunteers_needed_as_set_up_1to5                as "Volunteers needed, one per mentoring circle",
-    volunteers_placed                               as "Volunteers assigned to a class section",
+    volunteers_placed                               as "Volunteers assigned to a mentoring circle",
     leads_chapter_link                              as "Leads from this CCI's link",
     leads_city                                      as "Leads in this city",
     case when volunteer_requirement_met_1to5 then 'Met' else 'Not met' end

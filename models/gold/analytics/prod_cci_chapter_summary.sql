@@ -275,6 +275,7 @@ select
     ceil(b.active_children * 2 / 5.0)::int as volunteers_needed_min_2to5,
     b.mentoring_circles + b.sections_no_circle as volunteers_needed_as_set_up_1to5,
     b.circles_no_volunteer + b.sections_no_circle as circles_needing_volunteer,
+    b.mentoring_circles - b.circles_no_volunteer as circles_with_mentor,
     b.mentoring_circles - b.circles_started as circles_not_started,
     2 * (b.mentoring_circles + b.sections_no_circle) as volunteers_needed_as_set_up_2to5,
     -- Metric 1: volunteer requirement met (§3.1)
@@ -284,7 +285,7 @@ select
         and b.circles_one_volunteer = 0) as volunteer_requirement_met_2to5,
     case
         when b.active_children = 0 then 'No children this year'
-        when b.mentoring_circles = 0 then 'No mentoring circles set up'
+        when b.mentoring_circles = 0 then 'No mentoring circles created'
         when b.sections_no_circle > 0 then 'Some sections have no mentoring circle'
         when b.circles_no_volunteer > 0 then 'Some mentoring circles have no volunteer'
     end as volunteer_requirement_not_met_reason,
@@ -294,7 +295,7 @@ select
     round(100.0 * b.circles_started / nullif(b.mentoring_circles, 0), 1) as pct_circles_started,
     case
         when b.active_children = 0 then 'No children this year'
-        when b.mentoring_circles = 0 then 'No mentoring circles set up'
+        when b.mentoring_circles = 0 then 'No mentoring circles created'
         when b.circles_started < b.mentoring_circles then 'Some mentoring circles haven''t started'
     end as not_all_circles_started_reason
 from base b

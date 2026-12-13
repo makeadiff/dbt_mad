@@ -22,7 +22,7 @@ select
     children_1_form                 as "Children with 1 form done",
     children_2_forms                as "Children with 2 forms done",
     children_3_forms                as "Children with all 3 forms done",
-    pct_baseline_complete           as "% of children with baseline complete",
+    pct_baseline_complete           as "% children with all 3 baselines completed",
     forms_numeracy_submitted        as "Numeracy forms submitted",
     forms_literacy_submitted        as "Literacy forms submitted",
     forms_life_skills_submitted     as "Life skills forms submitted"

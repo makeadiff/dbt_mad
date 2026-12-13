@@ -9,7 +9,7 @@
 -- prod_cci_weekly_sessions.
 --
 -- Circles with no weekly slot day have no planned dates, so they aren't sessions here; their count
--- is "Mentoring circles with no weekly slot" on prod_cci_chapters_display.
+-- is "Mentoring circles with no day and time set" on prod_cci_chapters_display.
 --
 -- Programme (E1 spec §8 2026-11-13, point 2): each circle's section's programme; summing over
 -- programmes gives the CCI's totals.

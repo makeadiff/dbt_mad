@@ -237,7 +237,8 @@ models:
             expression: "planned_taken <= sessions_planned and planned_taken <= sessions_taken"
       - dbt_utils.expression_is_true:
           arguments:
-            expression: "(sessions_planned = 0) = (attendance_pct is null and status is null)"
+            # R4: planned 0 -> no %; Status is 'Left' (not on a circle today) or 'No sessions planned'
+            expression: "(sessions_planned = 0) = (attendance_pct is null) and (status = 'Left') = (not is_allocated_today) and (status = 'No sessions planned') = (is_allocated_today and sessions_planned = 0)"
 
   - name: prod_cci_child_sessions
     description: >
@@ -272,7 +273,7 @@ models:
         tests:
           - accepted_values:
               arguments:
-                values: ['Healthy', 'At risk', 'Unhealthy']
+                values: ['Healthy', 'At risk', 'Unhealthy', 'No sessions planned', 'Left']  # R4
       - name: '% of planned sessions taken'
         quote: true
         tests:

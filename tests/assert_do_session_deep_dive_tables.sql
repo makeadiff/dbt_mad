@@ -9,8 +9,11 @@ select 'reasons <> cancelled' as problem from reasons where r <> b
 union all
 select 'volunteer ' || volunteer_id::text from {{ ref('prod_do_volunteer_sessions') }}
 where sessions_taken > sessions_planned
-   or status <> case when attendance_pct >= 90 then 'Healthy' when attendance_pct >= 75 then 'At risk' else 'Unhealthy' end
-   or sessions_taken::numeric / sessions_planned >= 0.90 and status <> 'Healthy'
+   -- R4: 'Left' = not allocated today; 'No sessions planned' = allocated, planned 0
+   or status <> case
+        when not is_allocated_today then 'Left'
+        when sessions_planned = 0 then 'No sessions planned'
+        when attendance_pct >= 90 then 'Healthy' when attendance_pct >= 75 then 'At risk' else 'Unhealthy' end
 union all
 select 'child ' || child_id::text from {{ ref('prod_do_child_sessions') }}
 where sessions_attended > sessions_held
