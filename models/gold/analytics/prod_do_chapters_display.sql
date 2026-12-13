@@ -37,33 +37,35 @@ select
     s.active_children                                                   as "Active children",
     s.children_covered                                                  as "Children with a volunteer",
     s.pct_children_covered                                              as "% of children with a volunteer",
-    s.children_in_circle_without_volunteer  /* R1: inclusive */         as "Children in a mentoring circle with no volunteer",
-    s.children_in_circle_no_slot                                        as "Children in a mentoring circle with no weekly slot",
+    s.children_in_circle_without_volunteer  /* R1: inclusive */         as "Children in a mentoring circle with no mentor",
+    s.children_in_circle_no_slot                                        as "Children in a circle with no day and time set",
     s.children_in_no_class_section                                      as "Children not yet in a mentoring circle",
     case when s.setup_complete then 'Yes' else 'No' end                 as "Setup complete",
     -- Mentoring circles and slots
     s.total_slots                                                       as "Weekly session slots",
     s.mentoring_circles_total                                           as "Mentoring circles",
     s.mentoring_circles_with_slot                                       as "Mentoring circles with a weekly slot",
-    s.mentoring_circles_no_slot                                         as "Mentoring circles with no weekly slot",
+    s.mentoring_circles_no_slot                                         as "Mentoring circles with no day and time set",
     -- Volunteers
     s.volunteers_minimum_to_start                                       as "Minimum volunteers to start sessions",
     s.volunteers_needed                                                 as "Volunteers needed, one per mentoring circle",
     s.volunteers_in_chapter                                             as "Volunteers mapped to a chapter",
-    s.volunteers_allocated                                              as "Volunteers assigned to a class section",
-    s.volunteers_not_allocated                                          as "Volunteers mapped but not assigned to a class section",
+    s.volunteers_allocated                                              as "Volunteers assigned to a mentoring circle",
+    s.volunteers_not_allocated                                          as "Volunteers mapped but not assigned to a mentoring circle",
+    s.pct_volunteers_not_allocated  /* row 15 colours: 0 green, <=20 yellow, >20 red */ as "% of volunteers mapped but not assigned to a mentoring circle",
     s.leads_chapter_link                                                as "Leads from this chapter's link",
     s.leads_city                                                        as "Leads in this city",
     s.mentoring_circles_needing_volunteer                               as "Mentoring circles still needing a volunteer",
-    s.mentoring_circles_without_volunteer  /* R1: inclusive */          as "Mentoring circles with no volunteer",
+    s.mentoring_circles_with_mentor                                     as "Mentoring circles with a mentor allocated",
+    s.mentoring_circles_without_volunteer  /* R1: inclusive */          as "Mentoring circles without a mentor allocated",
     s.mentoring_circles_1_volunteer                                     as "Mentoring circles with 1 volunteer",
     s.mentoring_circles_2plus_volunteers                                as "Mentoring circles with 2 or more volunteers",
     case when s.volunteer_requirement_met_1to5 then 'Yes' else 'No' end as "Every mentoring circle has a volunteer (1:5)",
     case s.volunteer_requirement_not_met_reason
         when 'no_data' then 'No data this year'
-        when 'no_slots' then 'No slots set up'
-        when 'no_circles' then 'No mentoring circles set up'
-        when 'circles_with_no_slot' then 'Some mentoring circles have no slot'
+        when 'no_slots' then 'No mentoring circles have a volunteer'
+        when 'no_circles' then 'No mentoring circles created'
+        when 'circles_with_no_slot' then 'Some mentoring circles don''t have a volunteer'
         when 'circles_without_volunteer' then 'Some circles have no volunteer'
         else 'Met'
     end                                                                 as "Why volunteer requirement not met",
@@ -81,8 +83,8 @@ select
     round(100.0 * w.sessions_held / nullif(w.sessions_planned, 0), 1)   as "% of planned sessions held since 1 October",
     case s.sessions_commenced_not_met_reason
         when 'no_data' then 'No data this year'
-        when 'no_slots' then 'No slots set up'
-        when 'no_circles' then 'No mentoring circles set up'
+        when 'no_slots' then 'No mentoring circles have a volunteer'
+        when 'no_circles' then 'No mentoring circles created'
         when 'circles_not_started' then 'Some mentoring circles haven''t started'
         when 'circles_not_yet_due' then 'First session upcoming'
         else 'Met'

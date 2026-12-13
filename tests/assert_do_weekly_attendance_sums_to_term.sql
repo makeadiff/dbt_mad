@@ -11,6 +11,7 @@ vol_term as (
     select chapter_id, volunteer_id::text as person_id, sessions_planned as a, sessions_taken as b
     from {{ ref('prod_do_volunteer_sessions') }}
     where period_type = 'since_1_oct'
+      and is_allocated_today and sessions_planned > 0  -- R4: weekly rows are the allocated base
 ),
 
 child_weekly as (

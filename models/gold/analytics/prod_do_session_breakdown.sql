@@ -10,7 +10,7 @@
 -- "(still filling)", the month is the one holding the week's Thursday.
 --
 -- Circles with no slot have no day, so they aren't sessions here; their count is
--- "Mentoring circles with no weekly slot" on prod_do_chapters_display.
+-- "Mentoring circles with no day and time set" on prod_do_chapters_display.
 --
 -- Grain: one row per (chapter_id, week_start); every chapter x every week to date.
 

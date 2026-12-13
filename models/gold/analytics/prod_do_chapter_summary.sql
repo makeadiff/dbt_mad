@@ -158,19 +158,8 @@ no_slot_circle_counts as (
 ),
 
 allocated_volunteers as (
-    select distinct c.chapter_id, v.volunteer_id
-    from circles c
-    join {{ ref('int_bubble__slot_class_section') }} scs
-        on c.slot_id = scs.slot_id
-       and c.class_section_id = scs.class_section_id
-       and scs.is_active and not scs.is_removed
-    join {{ ref('int_bubble__slot_class_section_volunteer') }} v
-        on scs.slot_class_section_id = v.slot_class_section_id
-       and v.is_active and not v.is_removed
-    where not exists (
-        select 1 from {{ ref('prod_do_alumni_volunteers') }} al
-        where al.volunteer_id::text = v.volunteer_id::text
-    )
+    -- One definition, shared with the consistency base (R4): prod_do_allocated_volunteers.
+    select chapter_id, volunteer_id from {{ ref('prod_do_allocated_volunteers') }}
 ),
 
 chapter_volunteers as (
@@ -328,10 +317,12 @@ select
     volunteers_in_chapter,
     volunteers_allocated,
     volunteers_in_chapter - volunteers_allocated as volunteers_not_allocated,
+    round(100.0 * (volunteers_in_chapter - volunteers_allocated) / nullif(volunteers_in_chapter, 0), 1) as pct_volunteers_not_allocated,
     mentoring_circles_0_volunteers + mentoring_circles_no_slot as mentoring_circles_needing_volunteer,
     -- R1 (DO spec §9, Akshay 2026-12-13): "no volunteer" is inclusive. A circle with no slot has no
     -- volunteer, so it counts here too; the no-slot counts are the smaller "no day and time set" line.
     mentoring_circles_0_volunteers + mentoring_circles_no_slot as mentoring_circles_without_volunteer,
+    mentoring_circles_with_slot - mentoring_circles_0_volunteers as mentoring_circles_with_mentor,  -- total - without
     (has_data_this_year
         and mentoring_circles_with_slot >= 1
         and mentoring_circles_no_slot = 0

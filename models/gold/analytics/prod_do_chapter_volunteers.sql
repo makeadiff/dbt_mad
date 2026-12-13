@@ -2,7 +2,7 @@
 
 -- DO dashboard (E2): who counts as a volunteer at a chapter (spec §3.0 "Volunteer at a chapter",
 -- signed 2026-12-10 evening, Option A: follow the tool). Base for "Volunteers mapped to a chapter"
--- and "Volunteers mapped but not assigned to a class section" in prod_do_chapter_summary. Not read
+-- and "Volunteers mapped but not assigned to a mentoring circle" in prod_do_chapter_summary. Not read
 -- by Dalgo.
 --
 -- A volunteer is at a chapter when either:

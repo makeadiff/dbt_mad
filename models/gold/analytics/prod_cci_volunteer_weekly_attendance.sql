@@ -34,13 +34,12 @@ circles as (
     from {{ ref('prod_cci_mentoring_circles') }}
 ),
 
+-- The circle's volunteers today, as prod_cci_mentoring_circles has them (the class ops feed, raw
+-- user list only for shifts the feed lacks; DO spec §9 step 1). Same list as "Volunteers assigned".
 circle_volunteers as (
-    select distinct b.worknode_slot_shift_id, ul.owner_user_id::text as volunteer_user_id
-    from {{ ref('stg_pc_worknode_slot_shift_user_bridge') }} b
-    join {{ ref('stg_pc_worknode_slot_shift_user_list') }} ul
-        on b.slot_shift_user_id = ul.slot_shift_user_id
-    where ul.is_active
-      and ul.owner_user_id is not null
+    select distinct c.worknode_slot_shift_id, u::text as volunteer_user_id
+    from {{ ref('prod_cci_mentoring_circles') }} c
+    cross join lateral unnest(c.volunteer_user_ids) as u
 ),
 
 holidays as (
@@ -182,5 +181,13 @@ join weeks wk
     on pp.week_start = wk.week_start
 join {{ ref('prod_cci_chapter_summary') }} s
     on pp.chapter_id = s.chapter_id
+-- R4 (DO spec §9): only volunteers on a CCI circle today, the consistency base.
+join (
+    select distinct c.chapter_id, cv.volunteer_user_id
+    from circles c
+    join circle_volunteers cv on c.worknode_slot_shift_id = cv.worknode_slot_shift_id
+) al
+    on pp.chapter_id = al.chapter_id
+   and pp.volunteer_user_id = al.volunteer_user_id
 left join names n
     on pp.volunteer_user_id = n.volunteer_user_id

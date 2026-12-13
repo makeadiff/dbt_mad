@@ -19,5 +19,6 @@ select
     sessions_taken                  as "Sessions taken",
     attendance_pct                  as "% of planned sessions taken",
     hours_contributed               as "Hours contributed",
-    status                          as "Status"
+    status                          as "Status",
+    case when is_allocated_today then 'Yes' else 'No' end as "Allocated to a mentoring circle today"
 from {{ ref('prod_cci_volunteer_sessions') }}

@@ -30,12 +30,12 @@ consistency as (
     select
         district,
         sum(volunteers_consistent)::bigint as consistent,
-        sum(volunteers_with_planned_sessions)::bigint as with_planned
+        sum(volunteers_allocated)::bigint as with_planned  -- R4: base = allocated today
     from {{ ref('prod_do_volunteer_consistency') }}
     where period_type = 'since_1_oct'
     group by 1
     union all
-    select 'All districts', sum(volunteers_consistent)::bigint, sum(volunteers_with_planned_sessions)::bigint
+    select 'All districts', sum(volunteers_consistent)::bigint, sum(volunteers_allocated)::bigint
     from {{ ref('prod_do_volunteer_consistency') }}
     where period_type = 'since_1_oct'
 ),

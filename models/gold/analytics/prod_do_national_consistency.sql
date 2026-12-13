@@ -12,10 +12,13 @@ select
     period_sort,
     period_start,
     period_end,
+    sum(volunteers_allocated)::bigint as volunteers_allocated,
     sum(volunteers_with_planned_sessions)::bigint as volunteers_with_planned_sessions,
     sum(volunteers_no_sessions_planned)::bigint as volunteers_no_sessions_planned,
     sum(volunteers_consistent)::bigint as volunteers_consistent,
-    round(100.0 * sum(volunteers_consistent) / nullif(sum(volunteers_with_planned_sessions), 0), 1) as pct_volunteers_consistent,
+    sum(volunteers_left)::bigint as volunteers_left,
+    -- R4: base = volunteers allocated to a mentoring circle today
+    round(100.0 * sum(volunteers_consistent) / nullif(sum(volunteers_allocated), 0), 1) as pct_volunteers_consistent,
     70 as target_pct_volunteers_consistent,
     sum(planned_sessions)::bigint as planned_sessions,
     sum(sessions_taken)::bigint as sessions_taken

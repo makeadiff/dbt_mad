@@ -9,7 +9,8 @@
 -- prod_do_session_breakdown_display exactly. Sessions count from 2026-10-01, so the weeks of a
 -- person add up to their "Since 1 October" row in prod_do_volunteer_sessions (test). Zero-planned
 -- weeks get no row. No % or Status column: Dalgo sums taken and planned over the weeks picked and
--- computes them there (W2, W3).
+-- computes them there (W2, W3). R4: only volunteers allocated to a mentoring circle today; volunteers
+-- who left are counted on prod_do_volunteer_sessions (status 'Left').
 --
 -- Grain: one row per (chapter_id, volunteer_id, week_start).
 
@@ -67,5 +68,9 @@ select
 from per_person pp
 join {{ ref('prod_do_chapter_summary') }} ch
     on pp.chapter_id = ch.chapter_id
+-- R4 (DO spec §9): only volunteers allocated to a mentoring circle today, the consistency base.
+join {{ ref('prod_do_allocated_volunteers') }} al
+    on pp.chapter_id = al.chapter_id
+   and pp.volunteer_id = al.volunteer_id
 left join names n
     on pp.volunteer_id = n.volunteer_id

@@ -7,7 +7,9 @@
 select
     period_label                        as "Period",
     period_sort                         as "Period order",
+    volunteers_allocated                as "Volunteers allocated to a mentoring circle",
     volunteers_with_planned_sessions    as "Volunteers with sessions planned",
+    volunteers_left                     as "Volunteers who left this period",
     volunteers_consistent               as "Consistent volunteers",
     pct_volunteers_consistent           as "% of volunteers consistent",
     target_pct_volunteers_consistent    as "Target % of volunteers consistent"
