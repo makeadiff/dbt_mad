@@ -10,6 +10,20 @@
 -- downstream of this model may select them (only counts leave the raw layer, B1).
 -- Child_ID is free text (no numeric values on 12 Nov); Student_ID is mostly numeric, cast safely.
 -- Timestamp is M/D/YYYY H:MM:SS.
+-- Since the schema refresh of 13 Dec (DO spec §4 "E1 schema refreshed") the form picks the child from
+-- one "Child name (Child ID)" dropdown per CCI (Child_name__Child_ID__EI1 ... FF1, 24), as the E2 ASER
+-- sheet does: "Name (ID)", or "Child not on this list" with the name in child_name_not_on_list. They
+-- are carried as they land, read from the raw table at run time; so are the empty Column_1-3.
+-- Unpacked in int_google_sheet__cci_baseline_children.
+
+{%- set child_columns = [] -%}
+{%- if execute -%}
+    {%- for col in adapter.get_columns_in_relation(source('google_sheets', 'Baseline_Responses')) -%}
+        {%- if col.name.startswith('Child_name__Child_ID__') or col.name.startswith('Column_') -%}
+            {%- do child_columns.append(col.name) -%}
+        {%- endif -%}
+    {%- endfor -%}
+{%- endif %}
 
 with raw as (
     select * from {{ source('google_sheets', 'Baseline_Responses') }}
@@ -37,6 +51,10 @@ select
     nullif(trim("Student_Grade"), '')                                       as student_grade,
     nullif(trim("Did_the_child_clear_all_the_levels_of_the_ASER_Baseline__"), '')
                                                                             as aser_cleared_answer,
+    nullif(trim("Child_s_full_name__not_on_the_list_"), '')                 as child_name_not_on_list,
+{%- for c in child_columns %}
+    "{{ c }}",
+{%- endfor %}
     "_airbyte_raw_id",
     "_airbyte_extracted_at"::timestamp                                      as _airbyte_extracted_at,
     "_airbyte_meta",

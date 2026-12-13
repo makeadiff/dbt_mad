@@ -61,5 +61,6 @@ select
     pct_children_assessed_aser                      as "% of children assessed for ASER",
     children_cleared_aser                           as "Children who cleared ASER",
     pct_cleared_aser                                as "% of assessed children who cleared ASER",
+    children_assessed_not_on_list                   as "Children assessed, not on the child list",
     district_sort                                   as "District order"
 from {{ ref('prod_cci_district_summary') }}

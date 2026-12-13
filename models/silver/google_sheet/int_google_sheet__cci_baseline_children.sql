@@ -16,34 +16,75 @@
 -- the test assert_cci_baseline_chapter_names_mapped.
 --
 -- Child (B3): distinct (CCI, lower-trimmed student name, grade). The key is an md5 of name and
--- grade so the name itself never leaves staging. Rows with no student name are dropped (none on 12 Nov).
+-- grade so the name itself never leaves staging. Rows with neither a name nor a picked child are dropped.
 -- Cleared ASER (B4; DO spec §4 ruling 1, Akshay 13 Dec): "Yes" to "Did the child clear all the
 -- levels of the ASER Baseline?" on the child's latest form (latest entry wins, as on E2).
 -- Student ID (on the sheet since Nov; 108 of 335 rows on 13 Dec): the child's numeric Student ID,
 -- when one is given. prod_cci_baseline_chapters keys the child on it when it is an active child of
 -- the same CCI, so two spellings of one child with the same ID count once.
 --
+-- New form (schema refresh of 13 Dec, DO spec §4 "E1 schema refreshed"): the child comes from the
+-- filled per-CCI "Child name (Child ID)" dropdown. "Name (ID)" keys the child on that ID (child_key
+-- md5('id|' || ID); student_id = the ID). "Child not on this list" keys on the typed full name and
+-- grade, as name rows always have, sets is_not_on_list, and carries child_name_key (md5 of the name,
+-- lower-cased, spaces collapsed) so prod_cci_baseline_chapters can match it to an active child of the
+-- CCI by exact full name (DO spec §4 ruling 4, as on E2). Old-form rows are unchanged.
+--
 -- Grain: one row per (school_id, child_key).
 
-with forms as (
+with picked as (
+    select
+        r.*,
+        (
+            select nullif(trim(e.value), '')
+            from jsonb_each_text(to_jsonb(r)) e
+            where e.key like 'Child_name__Child_ID__%'
+              and nullif(trim(e.value), '') is not null
+            limit 1
+        ) as child_pick
+    from {{ ref('stg_google_sheets__baseline_responses') }} r
+),
+
+unpacked as (
+    select
+        p.*,
+        (regexp_match(p.child_pick, '\(\s*(\d+)\s*\)\s*$'))[1]::bigint     as picked_id,
+        coalesce(p.child_pick ilike 'child not on this list%', false)       as is_not_on_list,
+        coalesce(
+            p.student_name,
+            case when p.child_pick ilike 'child not on this list%' then p.child_name_not_on_list end
+        )                                                                   as child_name
+    from picked p
+),
+
+forms as (
     select
         case when trim(chapter_name_raw) = 'Chapter not listed above'
              then chapter_name_other
              else nullif(trim(chapter_name_raw), '')
         end                                                         as sheet_chapter_name,
-        md5(lower(trim(student_name)) || '|' || coalesce(student_grade, '')) as child_key,
+        case when picked_id is not null
+             then md5('id|' || picked_id::text)
+             else md5(lower(trim(child_name)) || '|' || coalesce(student_grade, ''))
+        end                                                         as child_key,
+        is_not_on_list,
+        case when is_not_on_list
+             then md5(lower(regexp_replace(trim(child_name), '\s+', ' ', 'g')))
+        end                                                         as child_name_key,
         student_grade,
-        student_id,
+        coalesce(picked_id, student_id)                             as student_id,
         submitted_at,
         aser_cleared_answer
-    from {{ ref('stg_google_sheets__baseline_responses') }}
-    where student_name is not null
+    from unpacked
+    where picked_id is not null or child_name is not null
 ),
 
 mapped as (
     select
         s.school_id::text as school_id,
         f.child_key,
+        f.is_not_on_list,
+        f.child_name_key,
         f.student_grade,
         f.student_id,
         f.submitted_at,
@@ -59,6 +100,8 @@ select
     child_key,
     max(student_grade)                                   as student_grade,
     max(student_id)                                      as student_id,
+    bool_or(is_not_on_list)                              as is_not_on_list,
+    max(child_name_key)                                  as child_name_key,
     max(submitted_at)                                    as last_submitted_at,
     count(*)                                             as forms_submitted,
     (array_agg(lower(aser_cleared_answer) = 'yes' order by submitted_at desc nulls last))[1]

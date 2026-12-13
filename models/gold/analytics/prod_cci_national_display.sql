@@ -74,6 +74,7 @@ select
     a.children_not_assessed_aser                as "Children not yet assessed for ASER",
     a.pct_children_assessed_aser                as "% of children assessed for ASER",
     a.children_cleared_aser                     as "Children who cleared ASER",
-    a.pct_cleared_aser                          as "% of assessed children who cleared ASER"
+    a.pct_cleared_aser                          as "% of assessed children who cleared ASER",
+    a.children_assessed_not_on_list             as "Children assessed, not on the child list"
 from all_row a
 cross join leads l

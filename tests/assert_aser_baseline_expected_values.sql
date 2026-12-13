@@ -4,7 +4,8 @@
 -- Warn, never error: both sheets and DOTS grow daily, so a changed count must not fail a prod run.
 -- A warning means re-check, not that the model is wrong.
 -- E2: 3,061 children in grades 5 to 8, 420 assessed (DOTS + sheet, latest wins), 262 cleared,
--- 19 assessed but not on the child list. E1: 569 in grades 5 to 8, 218 assessed, 99 cleared;
+-- 19 assessed but not on the child list. E1 (after the new form's child columns, 13 Dec): 569 in
+-- grades 5 to 8, 289 assessed, 141 cleared, 23 assessed but not on the child list;
 -- 27 of 28 CCIs with a Chapter organiser (LMS blank).
 with e2 as (
     select children_grades_5_to_8, children_assessed_aser, children_cleared_aser, children_assessed_not_on_list
@@ -12,7 +13,7 @@ with e2 as (
 ),
 
 e1 as (
-    select children_grades_5_to_8, children_assessed_aser, children_cleared_aser
+    select children_grades_5_to_8, children_assessed_aser, children_cleared_aser, children_assessed_not_on_list
     from {{ ref('prod_cci_district_summary') }}
     where district = 'All districts'
 ),
@@ -28,7 +29,8 @@ where children_grades_5_to_8 <> 3061 or children_assessed_aser <> 420 or childre
 union all
 select 'E1', e1.children_assessed_aser, e1.children_cleared_aser
 from e1
-where children_grades_5_to_8 <> 569 or children_assessed_aser <> 218 or children_cleared_aser <> 99
+where children_grades_5_to_8 <> 569 or children_assessed_aser <> 289 or children_cleared_aser <> 141
+   or children_assessed_not_on_list <> 23
 union all
 select 'E1 organisers', ccis_with_cho, null
 from cho
