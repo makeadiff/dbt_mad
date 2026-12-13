@@ -4,8 +4,8 @@
 -- Dalgo can't total a table. Rolled up from prod_do_chapter_summary; every % is a ratio of sums.
 -- One DO per district (seed_do_chapter_district), so do_name rides along; the All districts row
 -- has none. district_sort puts the districts in number order and All districts last (8), since
--- "All districts" would sort first by name. Baseline columns (Metric 4, spec §3.4 B5) are summed from
--- prod_do_baseline_chapters; % complete is a ratio of sums.
+-- "All districts" would sort first by name. Baseline columns (Metric 4, ASER only: DO spec §4 rulings, 13 Dec) are
+-- summed from prod_do_baseline_chapters; both %s are ratios of sums.
 --
 -- Sessions planned / held are circle-sessions from 1 Oct to today (spec §3.3b, §3.8 ruling 2),
 -- summed from prod_do_weekly_sessions; planned includes cancelled dates; not held = planned - held.
@@ -31,8 +31,8 @@ with chapter_sessions as (
 chapters as (
     select s.*, coalesce(w.sessions_planned, 0) as sessions_planned, coalesce(w.sessions_held, 0) as sessions_held,
         coalesce(w.sessions_cancelled, 0) as sessions_cancelled,
-        b.children_numeracy_done, b.children_literacy_done, b.children_life_skills_done,
-        b.children_0_forms, b.children_1_form, b.children_2_forms, b.children_3_forms
+        b.children_grades_5_to_8, b.children_assessed_aser, b.children_cleared_aser,
+        b.children_assessed_not_on_list
     from {{ ref('prod_do_chapter_summary') }} s
     left join chapter_sessions w on s.chapter_id = w.chapter_id
     left join {{ ref('prod_do_baseline_chapters') }} b on s.chapter_id = b.chapter_id
@@ -64,13 +64,10 @@ rolled as (
         sum(sessions_planned)::bigint as sessions_planned,
         sum(sessions_held)::bigint as sessions_held,
         sum(sessions_cancelled)::bigint as sessions_cancelled,
-        sum(children_numeracy_done)::bigint as children_numeracy_done,
-        sum(children_literacy_done)::bigint as children_literacy_done,
-        sum(children_life_skills_done)::bigint as children_life_skills_done,
-        sum(children_0_forms)::bigint as children_0_forms,
-        sum(children_1_form)::bigint as children_1_form,
-        sum(children_2_forms)::bigint as children_2_forms,
-        sum(children_3_forms)::bigint as children_3_forms
+        sum(children_grades_5_to_8)::bigint as children_grades_5_to_8,
+        sum(children_assessed_aser)::bigint as children_assessed_aser,
+        sum(children_cleared_aser)::bigint as children_cleared_aser,
+        sum(children_assessed_not_on_list)::bigint as children_assessed_not_on_list
     from chapters
     group by 1, 2
 
@@ -101,13 +98,10 @@ rolled as (
         sum(sessions_planned)::bigint,
         sum(sessions_held)::bigint,
         sum(sessions_cancelled)::bigint,
-        sum(children_numeracy_done)::bigint,
-        sum(children_literacy_done)::bigint,
-        sum(children_life_skills_done)::bigint,
-        sum(children_0_forms)::bigint,
-        sum(children_1_form)::bigint,
-        sum(children_2_forms)::bigint,
-        sum(children_3_forms)::bigint
+        sum(children_grades_5_to_8)::bigint,
+        sum(children_assessed_aser)::bigint,
+        sum(children_cleared_aser)::bigint,
+        sum(children_assessed_not_on_list)::bigint
     from chapters
 )
 
@@ -145,13 +139,11 @@ select
     sessions_cancelled,
     round(100.0 * sessions_held / nullif(sessions_planned, 0), 1) as pct_sessions_held,
     round(100.0 * sessions_cancelled / nullif(sessions_planned, 0), 1) as pct_sessions_cancelled,
-    children_numeracy_done,
-    children_literacy_done,
-    children_life_skills_done,
-    children_0_forms,
-    children_1_form,
-    children_2_forms,
-    children_3_forms,
-    children_3_forms as children_baseline_complete,
-    round(100.0 * children_3_forms / nullif(active_children, 0), 1) as pct_baseline_complete
+    children_grades_5_to_8,
+    children_assessed_aser,
+    children_grades_5_to_8 - children_assessed_aser as children_not_assessed_aser,
+    round(100.0 * children_assessed_aser / nullif(children_grades_5_to_8, 0), 1) as pct_children_assessed_aser,
+    children_cleared_aser,
+    round(100.0 * children_cleared_aser / nullif(children_assessed_aser, 0), 1) as pct_cleared_aser,
+    children_assessed_not_on_list
 from rolled

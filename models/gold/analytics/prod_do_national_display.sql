@@ -53,14 +53,13 @@ select
     children_in_circle_without_volunteer as "Children in a mentoring circle with no mentor",
     mentoring_circles_no_slot       as "Mentoring circles with no day and time set",
     children_in_circle_no_slot      as "Children in a circle with no day and time set",
-    -- Baseline (Metric 4, spec §3.4)
-    children_numeracy_done          as "Children with numeracy done",
-    children_literacy_done          as "Children with literacy done",
-    children_life_skills_done       as "Children with life skills done",
-    children_0_forms                as "Children with no form done",
-    children_1_form                 as "Children with 1 form done",
-    children_2_forms                as "Children with 2 forms done",
-    children_3_forms                as "Children with all 3 forms done",
-    pct_baseline_complete           as "% children with all 3 baselines completed",
-    target_pct_baseline_complete    as "Target % children with all 3 baselines completed"
+    -- Baseline (Metric 4, ASER only: DO spec §4 rulings, 13 Dec)
+    children_grades_5_to_8          as "Active children in grades 5 to 8",
+    children_assessed_aser          as "Children assessed for ASER",
+    children_not_assessed_aser      as "Children not yet assessed for ASER",
+    pct_children_assessed_aser      as "% of children assessed for ASER",
+    children_cleared_aser           as "Children who cleared ASER",
+    pct_cleared_aser                as "% of assessed children who cleared ASER",
+    children_assessed_not_on_list   as "Children assessed, not on the child list",
+    target_pct_children_assessed_aser as "Target % of children assessed for ASER"
 from {{ ref('prod_do_national_kpis') }}

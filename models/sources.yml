@@ -181,3 +181,11 @@ sources:
   - name: google_sheets
     tables:
       - name: Baseline_Responses
+
+  # E2 ASER baseline sheet "E2 ASER Dec '26 (Responses)", tab "Form Responses 1" (DO spec §4, synced
+  # 2026-12-13). Dalgo connection "E2 ASER Baseline", full refresh / overwrite, daily. One row per
+  # child assessed; one "Child name (Child ID)" dropdown column per school (61). Holds child,
+  # volunteer and CHO names and emails: they stop at silver, as IDs and flags only.
+  - name: e2_aser_baseline
+    tables:
+      - name: Form_Responses_1

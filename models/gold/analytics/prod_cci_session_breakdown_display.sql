@@ -10,6 +10,8 @@
 select
     chapter_name                    as "CCI",
     city                            as "City",
+    (select cs.cho_name from {{ ref('prod_cci_chapter_summary') }} cs where cs.chapter_id = t.chapter_id::text)
+        as "Chapter organiser",
     district                        as "District",
     do_name                         as "DO",
     programme                       as "Programme",
@@ -28,4 +30,4 @@ select
     pct_held_by_substitute          as "% of planned sessions held by a substitute",
     pct_held                        as "% of planned sessions held",
     pct_cancelled                   as "% of planned sessions cancelled"
-from {{ ref('prod_cci_session_breakdown') }}
+from {{ ref('prod_cci_session_breakdown') }} t

@@ -7,13 +7,13 @@
 -- Counts come from the existing models: prod_do_district_summary (goals 1 and 2),
 -- prod_do_chapter_summary (goal 3, chapters with every circle started), and
 -- prod_do_volunteer_consistency, period "Since 1 October", rolled up by district (goal 4; no
--- district rollup existed). Goal 5 (baseline, spec §3.4 B5): children with all three forms done ÷
--- active children, from prod_do_district_summary.
+-- district rollup existed). Goal 5 (baseline, ASER only: DO spec §4 rulings, 13 Dec): children
+-- assessed for ASER ÷ active children in grades 5 to 8, from prod_do_district_summary.
 -- Met = Now >= Target.
 
 with districts as (
     select district, do_name, district_sort, chapters, active_children, children_covered, chapters_met_1to5,
-        children_baseline_complete
+        children_grades_5_to_8, children_assessed_aser
     from {{ ref('prod_do_district_summary') }}
 ),
 
@@ -64,8 +64,8 @@ goals as (
     left join consistency c on c.district = d.district
     union all
     select d.district, d.do_name, d.district_sort, 5,
-        '% of children with a baseline done', 80,
-        d.children_baseline_complete::bigint, d.active_children::bigint
+        '% of children assessed for ASER', 80,
+        d.children_assessed_aser::bigint, d.children_grades_5_to_8::bigint
     from districts d
 ),
 

@@ -7,8 +7,10 @@
 select
     chapter_name                    as "CCI",
     city                            as "City",
+    (select cs.cho_name from {{ ref('prod_cci_chapter_summary') }} cs where cs.chapter_id = t.chapter_id::text)
+        as "Chapter organiser",
     district                        as "District",
     do_name                         as "DO",
     cancel_reason                   as "Reason",
     sessions_cancelled              as "Sessions cancelled"
-from {{ ref('prod_cci_cancellation_reasons') }}
+from {{ ref('prod_cci_cancellation_reasons') }} t

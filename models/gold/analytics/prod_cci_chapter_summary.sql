@@ -44,16 +44,24 @@
 -- children_in_circle_no_slot ("no day and time set") is the smaller line. circles_no_volunteer is
 -- already inclusive (every circle with 0 volunteers). The four status buckets are unchanged.
 --
+-- Chapter organiser (DO spec §4 ruling 3, Akshay 13 Dec): cho_name from the chapter mapping sheet
+-- (int_google_sheet__chapter_mapping, engine E1, chapter_id = school_id, one row per CCI). 27 of 28
+-- CCIs had one on 13 Dec; LMS was blank and shows empty until Ops fills it.
+--
 -- Grain: one row per chapter_id.
 
 with chapters as (
     select
-        school_id::text as chapter_id,
-        chapter_name,
-        city,
-        district,
-        do_name
-    from {{ ref('seed_cci_chapter_group') }}
+        g.school_id::text as chapter_id,
+        g.chapter_name,
+        g.city,
+        g.district,
+        g.do_name,
+        nullif(trim(m.cho_name), '') as cho_name
+    from {{ ref('seed_cci_chapter_group') }} g
+    left join {{ ref('int_google_sheet__chapter_mapping') }} m
+        on m.chapter_id = g.school_id::text
+       and m.engine = 'E1'
 ),
 
 section_circles as (
@@ -218,6 +226,7 @@ base as (
         ch.city,
         ch.district,
         ch.do_name,
+        ch.cho_name,
         coalesce(cc.active_children, 0) as active_children,
         coalesce(cc.children_with_volunteer, 0) as children_with_volunteer,
         coalesce(cc.children_not_in_circle, 0) as children_not_in_circle,

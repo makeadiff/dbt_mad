@@ -10,8 +10,8 @@
 --   "Held by" (pie 2, chart filter What happened = Held): Original volunteer / Substitute on Held
 --     rows, so Held splits into two rows; empty on the other groups.
 --   "Sessions": the count. Zero rows are dropped.
--- "Group order" sorts the groups for the legend (Held first). School's "Chapter organiser" column
--- has no CCI source, so it isn't here.
+-- "Group order" sorts the groups for the legend (Held first). "Chapter organiser" from
+-- prod_cci_chapter_summary (mapping sheet CHO, DO spec §4 ruling 3, 13 Dec), as School's.
 --
 -- Grain: one row per CCI x programme x week x "What happened" x "Held by", zero rows left out.
 
@@ -35,6 +35,8 @@ long as (
 select
     chapter_name        as "CCI",
     city                as "City",
+    (select cs.cho_name from {{ ref('prod_cci_chapter_summary') }} cs where cs.chapter_id = t.chapter_id::text)
+        as "Chapter organiser",
     district            as "District",
     do_name             as "DO",
     programme           as "Programme",
@@ -46,5 +48,5 @@ select
     held_by             as "Held by",
     sessions            as "Sessions",
     group_order         as "Group order"
-from long
+from long t
 where sessions > 0

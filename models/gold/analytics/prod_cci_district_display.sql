@@ -54,11 +54,12 @@ select
     sessions_cancelled_since_1_oct                  as "Sessions cancelled since 1 October",
     pct_sessions_held_since_1_oct                   as "% of planned sessions held since 1 October",
     pct_sessions_cancelled_since_1_oct              as "% of planned sessions cancelled since 1 October",
-    -- Baseline (spec §7 B5)
-    children_grades_5_to_8                      as "Active children in grades 5 to 8",
-    children_with_baseline                          as "Children with a baseline",
-    pct_children_with_baseline                      as "% of children with a baseline",
+    -- Baseline, ASER only (DO spec §4 rulings, 13 Dec): same names as School's
+    children_grades_5_to_8                          as "Active children in grades 5 to 8",
+    children_assessed_aser                          as "Children assessed for ASER",
+    children_not_assessed_aser                      as "Children not yet assessed for ASER",
+    pct_children_assessed_aser                      as "% of children assessed for ASER",
     children_cleared_aser                           as "Children who cleared ASER",
-    baseline_forms_submitted                        as "Baseline forms submitted",
+    pct_cleared_aser                                as "% of assessed children who cleared ASER",
     district_sort                                   as "District order"
 from {{ ref('prod_cci_district_summary') }}
